@@ -1,11 +1,11 @@
 {
-  "projectId": "gen-lang-client-0074722198",
-  "appId": "1:874658394326:web:4802d4608576c6b4215977",
-  "apiKey": "AIzaSyAWlyb1himAQLucJaXqsDYSa1282HYKaA0",
-  "authDomain": "gen-lang-client-0074722198.firebaseapp.com",
-  "storageBucket": "gen-lang-client-0074722198.firebasestorage.app",
-  "messagingSenderId": "874658394326",
-  "measurementId": "",
-  "oAuthClientId": "874658394326-0l0pu89rckjf6gvoe88n5ubeigqnf5il.apps.googleusercontent.com",
+  "projectId": "pulseflow-firebase",
+  "appId": "1:297592106173:web:9d5f6c7193daf0bcc85bd4",
+  "apiKey": "AIzaSyDlUVxcNra1f8Zu9kPGt8P3J4E1MtV22sQ",
+  "authDomain": "pulseflow-firebase.firebaseapp.com", 
+  "storageBucket": "pulseflow-firebase.firebasestorage.app",
+  "messagingSenderId": "297592106173",
+  "measurementId": "G-MBMGY46XMB",
+  "oAuthClientId": "297592106173-mhhcf3u09ohb9umnbvgd5vb0g27i5304.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
