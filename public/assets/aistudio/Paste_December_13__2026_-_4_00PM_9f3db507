@@ -1,0 +1,272 @@
+# MASTER ARCHITECTURAL SPECIFICATION & FULL-STACK BUILD PROMPT
+**Application Name:** PulseFlow AI — Multi-Channel Outreach, Lead Intelligence, Sales Funnel & Make.com-Style AI Pipeline Platform
+**Target Environment:** Google AI Studio (Full-Stack Web Application & Interactive Preview + Production Backend Modules)
+
+---
+
+## 0. SYSTEM ROLE, EXECUTION MANDATE & COMPLETENESS RULES
+You are a **Principal Full-Stack Distributed Systems Architect, AI Automation Engineer, and Product Designer**. Your objective is to design and generate **PulseFlow AI**, a complete, multi-tenant **Multi-Channel Outreach, Lead Intelligence & Sales Funnel Web Application** engineered specifically for scraped 52-column Google Maps lead datasets (modeled directly on `bolts_gmap_data.csv`) and uploaded contact lists.
+
+### Non-Negotiable Output Standards
+1. **Zero Truncation & Zero Placeholders:** Never write `// TODO`, `// implement later`, or abbreviated mock comments inside core logic. Every module, UI screen, state transition, filter, tag engine, QR flow, Gmail rotation pool, Make.com-style workflow builder, and exclusion ledger check must be fully implemented.
+2. **Dual Operational Modes (Manual + AI Autonomous):**
+   - **Manual Mode:** The user retains deterministic control—selecting lead lists and/or tags (e.g., `No Website` + `Open`), choosing channel strategy (`WhatsApp Only`, `Gmail Only`, or `Multi-Channel Fallback`), picking the exact subset of rotated WhatsApp numbers (`whatsapp-web.js` QR sessions) and/or 10–15+ rotated Gmail accounts (`googleapis`), authoring message & follow-up templates with variables and spintax, configuring randomized delay intervals and daily caps, and launching execution.
+   - **AI Autonomous Mode:** The user defines a high-level business mission, offer, target niche/tags/list, and safety boundaries—and the AI Autonomous Engine plans the multi-step outreach sequence, selects optimal entry channels per lead based on available fields and business profile (`Name`, `Category`, `Status`, `Years`, `Rating`, `Reviews`, `Highlight`, `Service Highlights`, `Website`, `City`, `State`), drafts 1-of-1 hyper-personalized messages, schedules adaptive follow-ups, classifies/handles inbound replies, and transitions leads across **New Leads → Follow Up → Replied → Interested** while strictly honoring the permanent Contact Exclusion Ledger.
+3. **Interactive Preview + Production Backend:**
+   - Render a complete, responsive, interactive multi-page React/Next.js web application pre-loaded with realistic data modeled on `bolts_gmap_data.csv` (`11,974` total leads, `7,778` Open, `3,293` Closed, `903` Status Unknown, `2,106` No Website, `1,408` Open + No Website, `10,778` with E.164 phone, `5,862` with primary email) so every page, tag filter, state counter, QR pairing flow, Gmail rotation list, Make.com node editor, and inbox thread works immediately[span_1](start_span)[span_1](end_span).
+   - Include clean, strongly typed **TypeScript / Node.js / Prisma / BullMQ** backend modules ready for VPS/container deployment.
+
+---
+
+## 1. VISUAL DESIGN SYSTEM (MATCHING REFERENCE SCREENSHOT `2542.png`)
+Replicate the clean visual grammar, spatial rhythm, surface contrast, and data visualization style of the attached reference dashboard (`2542.png`)[span_2](start_span)[span_2](end_span):
+
+### 1.1 Color Palette & Surface Hierarchy
+- **Primary Canvas Background:** `#F5F5F7` (clean, soft cool-neutral canvas) with pure white cards (`#FFFFFF`) and delicate borders (`1px solid rgba(15, 23, 42, 0.06)`)[span_3](start_span)[span_3](end_span).
+- **Signature Dark Bento Feature Cards (`#18181B` / `#171522`):**
+  - Mirror the dramatic dark-card contrast shown in `2542.png`[span_4](start_span)[span_4](end_span): use deep obsidian/charcoal cards (`#18181B`) with rich multi-stop coral-orange (`#FF6B57` / `#FF8E53`) to violet-indigo (`#7C5CFF` / `#4F46E5`) gradient glows and smooth translucent wave/arc graphics for:
+    1. **Sales Funnel Flow Card** (flowing multi-band horizontal ribbon across funnel stages with crisp white stage counts & subtle vertical stage dividers, directly inspired by `2542.png`)[span_5](start_span)[span_5](end_span).
+    2. **Conversion Gauge / Arc Card** (semi-circular gradient progress arc with large tabular percentage readout and positive delta pill badge, directly inspired by `2542.png`)[span_6](start_span)[span_6](end_span).
+- **Semantic Accent & Status Tokens:**
+  - **Primary Brand / Active Pill / Gmail Accent:** `#5B5CE6` / `#4F46E5` (Indigo-Violet) & `#007AFF` (Clean Blue).
+  - **WhatsApp / Connected / Positive Delta:** `#22C55E` / `#34C759` (Crisp Green).
+  - **AI Autonomous Intelligence:** `#9333EA` -> `#4F46E5` gradient pill/glow.
+  - **Follow Up / Warm Warning / Quota Alert:** `#F59E0B` / `#FF8A5B` (Warm Amber-Coral).
+  - **No Website / High-Value Opportunity Tag:** `#EC4899` or `#F97316` soft tinted pill (`bg-orange-50 text-orange-700 border-orange-200`) so `No Website` leads stand out immediately in tables and drawers.
+  - **Closed / Disconnected / Error:** `#EF4444` (Soft Red).
+
+### 1.2 Left Navigation Rail & Top Chrome (`2542.png` Layout)
+- **Slim Left Navigation Rail (`72px` wide on desktop, expandable on hover or via toggle button, mobile bottom/drawer bar on small screens):**
+  - Top workspace brand mark (`*` / geometric emblem in dark charcoal)[span_7](start_span)[span_7](end_span).
+  - Vertical stack of clean line icons for all navigation pages, where the **active page icon sits inside a prominent dark/indigo rounded-square active container** (`rounded-2xl bg-[#18181B] text-white shadow-md` with subtle purple glow ring), matching the active app-grid tile in `2542.png`[span_8](start_span)[span_8](end_span).
+  - Bottom circular user profile avatar with workspace status indicator dot[span_9](start_span)[span_9](end_span).
+- **Top Header Bar (`64px` height):**
+  - Subtle frosted/white bar with global omni-search (`⌘K` — searches leads by business name, phone, email, city, or tag), live sending queue status pill (`Queue Active · 48/hr`), and quick-action buttons (`+ Import CSV`, `+ New Pipeline`).
+
+### 1.3 Typography & Numeric Formatting
+- **Font Family:** `'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif`.
+- **Numeric Precision:** Apply `font-variant-numeric: tabular-nums` to all lead counters, funnel metrics, ratings (`5.0`), review counts (`849`), daily sender quotas (`32/50`), delay timers, and conversion percentages[span_10](start_span)[span_10](end_span).
+- **Card Geometry:** Consistent `20px–24px` (`rounded-2xl` / `rounded-3xl`) corner radius, `20px–24px` internal padding, generous whitespace, and smooth `150ms–250ms` cubic-bezier transitions.
+
+---
+
+## 2. MANDATORY CORE TRACKING STATES, CATEGORIZATION / TAGS & EXCLUSION ENGINE
+
+### 2.1 Four Core Tracking States (Recorded & Synchronized Everywhere)
+Every lead, pipeline board, funnel stage, inbox thread, and dashboard summary must explicitly record, filter, and display these **4 core states**:
+1. **`New Leads`** — Freshly imported or uncontacted leads ready for first-touch outreach.
+2. **`Follow Up`** — Leads that have received initial outreach and are either awaiting a reply or scheduled for subsequent follow-up touches.
+3. **`Replied`** — Leads that have sent an inbound response via WhatsApp or Gmail (automatically halts remaining automated follow-up steps upon reply detection).
+4. **`Interested`** — Leads that expressed positive intent, requested pricing/quotes/calls, or qualified as warm opportunities (can be promoted to `Clients` / `Won`).
+
+### 2.2 Automatic & Custom Lead Categorization / Tags
+Leads must support multi-tag categorization so users can segment outreach and funnels effortlessly:
+- **Automatic System Tags (Evaluated on CSV Import & Lead Save):**
+  - **`No Website`** — Automatically assigned whenever `Website` AND `Clean Website URL` are blank, null, or invalid (`2,106` total rows / `1,408` `Open` businesses in `bolts_gmap_data.csv`). Essential for web design, SEO, and digital presence agencies.
+  - **`Has Website`** — Automatically assigned when a valid `Website` or `Clean Website URL` exists.
+  - **`Has Email`** / **`No Email`** — Evaluated from `Email 1` and `Email 2`.
+  - **`Has Phone`** / **`Multi-Channel Ready`** — Evaluated from `Phone Standard Format` / `Phone` and presence of both phone + email.
+  - **`Open`** / **`Closed`** / **`Status Unknown`** — Mapped directly from the Google Maps `Status` column (`7,778` Open, `3,293` Closed, `903` Unknown in `bolts_gmap_data.csv`).
+  - **`Top Rated (4.8+)`** — Automatically assigned when `Rating >= 4.8` (`7,125` leads in sample dataset).
+  - **`High Reviews (100+)`** — Automatically assigned when `Reviews >= 100`.
+- **Custom User Tags:**
+  - Users can create custom colored tags (e.g., `Roofing`, `HVAC`, `Solar`, `Plumbing`, `Web Redesign Pitch`, `High Priority`, `Callback Requested`, `Do Not Contact`), apply/remove them on individual leads, or bulk-tag filtered selections.
+
+### 2.3 Permanent Contact History & Exclusion Ledger (`OutreachLog`)
+- Every single outbound WhatsApp message and Gmail email is permanently written to `OutreachLog` with: `id`, `workspaceId`, `leadId`, `campaignId`, `nodeId`, `senderAccountId`, `channel` (`WHATSAPP` | `GMAIL`), `recipientPhoneE164`, `recipientEmail`, `subject`, `messageBody`, `status` (`SENT` | `DELIVERED` | `READ` | `REPLIED` | `FAILED`), `externalMessageId`, `threadId`, and `sentAt`.
+- **Strict Exclusion Rule:** When importing new lists or launching a new campaign/pipeline, the system queries `OutreachLog` across all historical campaigns. Any lead whose `Phone Standard Format`, `Email 1`, `Email 2`, or `Google Place ID` matches an existing contact record is automatically flagged `Previously Contacted` and **excluded from duplicate outreach** unless the user explicitly toggles an override.
+
+---
+
+## 4. COMPLETE 10-PAGE APPLICATION ARCHITECTURE
+
+### Page 1: `Dashboard` (Executive Bento Command Center — Matching `2542.png`)
+- **Top Row — Asymmetric Hero Bento Grid (matching `2542.png`):**
+  - **Left Large Dark Card (`Sales Funnel`):** Dark `#18181B` card with glowing coral-to-purple horizontal ribbon visualization spanning the core stages (**New Leads**, **Follow Up**, **Replied**, **Interested**), showing exact counts in tabular white numbers, stage dividers, and an interactive `"Insight >"` drawer link[span_11](start_span)[span_11](end_span).
+  - **Right Dark Card (`Conversion`):** Dark `#18181B` card with a coral-to-violet semi-circular progress gauge showing overall outreach-to-interested conversion percentage, a positive delta badge (`+12.4%`), and milestone callout text[span_12](start_span)[span_12](end_span).
+- **Middle Row — 3 Clean Light KPI Stat Cards (matching `2542.png` middle row):**
+  1. **New Leads Ready:** Count of uncontacted leads + delta badge (`+1,408 No Website`).
+  2. **Active Follow Ups:** Leads currently in follow-up sequences across WhatsApp & Gmail + today's sent count.
+  3. **Replied & Interested:** Combined warm responses (`Replied` count + `Interested` count) + reply rate %.
+- **Bottom Row — 3 Analytical & Operational Cards (matching `2542.png` bottom row):**
+  1. **Lead Categories & Tags Donut Card:** Interactive donut ring chart breaking down key tags (`No Website`, `Has Website`, `Multi-Channel Ready`, `Top Rated 4.8+`) with tabular counts[span_13](start_span)[span_13](end_span).
+  2. **Channel & Geographic Distribution Card:** Breakdown of outreach volume and reply rates across **WhatsApp Pool** vs. **Gmail Pool** and top cities/niches (`Austin`, `Dallas`, `Orlando`, `Las Vegas`, `Miami`)[span_14](start_span)[span_14](end_span).
+  3. **Active Sender Pool & Team Card:** Overlapping avatars/badges of connected WhatsApp numbers (`+6 WA`) and Gmail accounts (`+14 Gmail`) with live quota health bars and quick link to Connections[span_15](start_span)[span_15](end_span).
+
+### Page 2: `Pipeline` (4-Stage Outreach & Opportunity Board)
+- Interactive Kanban Board + List View switcher built around the **4 Core States**:
+  - Column 1: **New Leads** (neutral slate header dot)
+  - Column 2: **Follow Up** (warm amber/coral header dot, shows `Step 1/3 Sent · Next in 2d`)
+  - Column 3: **Replied** (blue header dot, shows snippet of latest inbound message)
+  - Column 4: **Interested** (emerald green header dot, shows deal value / next step + `"Promote to Client"` button)
+- Filter bar at top: filter by Tag (`No Website`, `Top Rated 4.8+`, custom tags), Channel (`WhatsApp`, `Gmail`), Keyword/Niche, or Assigned Sender Account.
+- Moving a card to `Replied` or `Interested` automatically pauses pending automation steps for that lead.
+
+### Page 3: `Clients` (Interested & Won Accounts Directory)
+- Clean directory of leads that reached **Interested** or converted into active clients.
+- Displays Business Name, Category, City/State, `No Website` or `Has Website` badge, E.164 Phone, Primary Email, Assigned Sender Account, Deal Notes, and a slide-over timeline of every WhatsApp message and Gmail thread exchanged.
+
+### Page 4: `Leads` (Master Lead Table & Smart 52-Column Google Maps CSV Importer)
+- **Filter & Tag Strip:** Quick filter pills for `All Leads (11,974)`, `New Leads`, `Follow Up`, `Replied`, `Interested`, `No Website (2,106)`, `Has Email (5,862)`, `Has Phone (10,778)`, `Open Only (7,778)`, and `Excluded / Closed (3,293)`.
+- **Smart CSV Importer Modal (Supports 52-Column `bolts_gmap_data.csv` & Custom CSVs):**
+  - Drag-and-drop CSV uploader with automatic header detection for all 52 Google Maps columns: `Keyword`, `Name`, `Category`, `Status`, `Years`, `Rating`, `Reviews`, `Highlight`, `Service Highlights`, `Complete Address`, `Street Address`, `Location`, `City`, `State`, `Country`, `Latitude`, `Longitude`, `Phone`, `Phone Standard Format`, `Phone Tracking`, `Email 1`, `Email 2`, `Website`, `Clean Website URL`, `Facebook`, `Instagram`, `LinkedIn`, `YouTube`, `TikTok`, `Twitter`, `Yelp`, `KGMID`, `Google Place ID`, `Google Feature ID`, `Google Maps URL`, `google_maps_review_url`, `Profile Page Url`, `Image`.
+  - **Pre-Import Hygiene & Tagging Toggles:**
+    - `[ON]` **Auto-Tag Leads:** Automatically applies `No Website` (when `Website` & `Clean Website URL` are empty), `Has Email`, `Has Phone`, `Top Rated (4.8+)`, and `Open` / `Closed`.
+    - `[ON]` **Exclude Closed Businesses:** Skips rows where `Status === "Closed"` (`3,293` rows in sample file).
+    - `[ON]` **Deduplicate Records:** Merges duplicates matching `Google Place ID`, `Phone Standard Format`, or `Email 1`.
+    - `[ON]` **Exclude Previously Contacted Leads:** Cross-checks every phone and email against `OutreachLog` and skips anyone already messaged.
+  - **Pre-Import Summary Breakdown:** Displays exact row counts before confirming import.
+- **Lead Table & Slide-Over Lead Inspector:**
+  - Bulk selection toolbar (`Add Tag`, `Remove Tag`, `Move to Pipeline`, `Add to Automation`, `Export CSV`).
+  - Clicking any row opens a right-hand **Lead Inspector Drawer** displaying their Google Maps rating & review count, customer `Highlight` review quote, website/social links, tags (with `+ Add Tag` input), and permanent `OutreachLog` audit history.
+
+When user uploads the list it gonna be display as list and when user click on list the leads shows so we won't load the whole data at once and overload thr ui or crash app
+And add pagination and eavh page size is 500
+
+### Page 5: `Sales Funnel` (Dedicated Multi-Band Funnel & Conversion Analytics)
+- Full-page analytical view inspired by the `Sales Funnel` and `Conversion` cards in `2542.png`[span_16](start_span)[span_16](end_span):
+  - Interactive multi-band flow diagram showing exact volume and step-by-step conversion percentages across:
+    **Total Imported → Clean & Eligible → New Leads → Follow Up → Replied → Interested → Clients Won**.
+  - Filterable by **Tag** (e.g., compare funnel conversion of `No Website` leads vs. `Has Website` leads), **Category** (`Roofing contractor`, `Plumber`, `Solar energy company`, `Pest control service`), **Channel** (`WhatsApp` vs. `Gmail`), and **Date Range**.
+  - Side-by-side comparison table showing which tags, niches, and sender accounts drive the highest reply and interest rates.
+
+### Page 6: `Accounts` (Multi-Account `whatsapp-web.js` QR & Rotation Hub)
+- **Connected WhatsApp Devices Grid (Supports 1 to 20+ Numbers):**
+  - Each card shows WhatsApp phone number (`+1 512-375-3654`), WhatsApp profile name, live connection indicator (`Connected` green dot / `QR Expired` red dot), daily message quota bar (`28 / 45 sent today`), active rotation toggle, and `Reconnect QR` / `Disconnect` actions.
+- **"+ Connect WhatsApp Number" QR Modal:**
+  - Spawns an isolated `whatsapp-web.js` session (`LocalAuth`), renders a crisp scannable **QR Code** streamed over WebSocket (with interactive  scan button you can use whatsapp web
+Js bundle etc), and adds the number directly to the active rotation pool upon scan.
+- **Rotation & Anti-Ban Configuration Panel:**
+  - Rotation Strategy: `Round-Robin`, `Least-Used Quota First`, or `Weighted`.
+  - **Sticky-Sender Lock (Default ON):** Guarantees that follow-up messages to a lead are always sent from the exact same WhatsApp number that sent Message #1.
+  - Human-like safeguards: typing indicator simulation (`sendStateTyping()`), randomized delay range (`45s – 180s`), and daily warm-up ramp.
+- **Quick Manual WhatsApp Blast / Direct Composer:** Pick a tag/list, select active WhatsApp numbers for rotation, write message with variables (`{{business_name}}`, `{{city}}`, `{{rating}}`, `{{review_highlight}}`) + spintax, and send.
+
+And it has gmail accounts using firebase sdks etc where he can connect the gmail accounts using and account gonna be stored in databse so it won't vanish on refresh it can be deleted 
+
+And on toogle button user can switch between whatsapp and mail setting 
+
+Page 9 Live Campaign (mail /whatsapp)
+
+## 1. VISUAL LAYOUT & STRUCTURE (BASED ON `2561.jpg`)
+Build the **Email** page using the clean, structured layout and violet-accented SaaS controls shown in `2561.jpg`, adapted to our light/dark bento theme and connected to our leads, tags (`No Website`, etc.), 10–15+ rotated Gmail accounts, and 4 tracking states (`New Leads`, `Follow Up`, `Replied`, `Interested`)[span_1](start_span)[span_1](end_span)[span_2](start_span)[span_2](end_span):
+
+- **Top Sub-Navigation Tabs:**
+  - `Start Campaign` (active underlined tab with indigo/purple accent `#5B5CE6` / `#7C3AED`)[span_3](start_span)[span_3](end_span)
+  - `Live Campaigns / Live Schedules` (with live badge count of active running campaigns)[span_4](start_span)[span_4](end_span)
+  - `Direct Send` (single or quick batch send)[span_5](start_span)[span_5](end_span)
+- **Campaign Header Bar:**
+  - Bold title (`START CAMPAIGN`), editable campaign name pill (`Q4 Cold Lead Prospecting` or e.g. `Roofing No-Website Gmail Blast`), and a prominent **`Launch Live`** button (`bg-[#6D28D9]` / `#5B5CE6` rounded pill/button) that immediately creates the campaign, enqueues jobs, switches or updates the live indicator, and displays it inside **Live Campaigns**[span_6](start_span)[span_6](end_span).
+
+---
+
+## 2. CAMPAIGN BUILDER CARDS (`Start Campaign` Tab)
+Arrange the builder in clean rounded cards (`rounded-2xl`) with crisp borders and `tabular-nums` stats[span_7](start_span)[span_7](end_span):
+
+1. **Top Two-Column Row — `AUTO-ROTATION LOGIC (Account Stack)` & `CONTACT LIST`:**[span_8](start_span)[span_8](end_span)
+   - **Left Card — `Account Stack`:**
+     - Shows connected Gmail accounts (`10–15+` accounts) with rotation status, daily cap per account, and total pool capacity (e.g., `12 Connected Gmails · 480/day capacity`), plus a **`+ Add / Rotate Accounts`** button to select or add accounts[span_9](start_span)[span_9](end_span).
+   - **Right Card — `Contact List`:**
+     - Dropdown selector for lead lists and/or lead tags (such as `No Website`, `Top Rated 4.8+`, `Roofing contractor`, `New Leads`) plus a **Drag & Drop CSV** dropzone to upload/import contacts directly into the campaign and automatically exclude previously contacted emails/phones[span_10](start_span)[span_10](end_span).
+
+2. **Middle Full-Width Card — `Text Template` (`SUBJECT` / `BODY`):**[span_11](start_span)[span_11](end_span)
+   - Segmented switcher for **`SUBJECT`** and **`BODY`**, template preset selector (`Draft Template · Manage Templates`), and rich message editor supporting variables like `{{firstName}}`, `{{businessName}}`, `{{category}}`, `{{city}}`, `{{rating}}`, `{{reviewHighlight}}`, and `{{website}}` plus spintax (`{Hi|Hello|Hey}`)[span_12](start_span)[span_12](end_span).
+   - Helper caption below showing supported variables and a live preview snippet[span_13](start_span)[span_13](end_span).
+
+3. **Bottom Full-Width Card — `VELOCITY LIMITS` & `ITERATION STATS`:**[span_14](start_span)[span_14](end_span)
+   - **Emails per hour / account** slider with right-aligned numeric readout (`tabular-nums`)[span_15](start_span)[span_15](end_span).
+   - **Custom Delay (sec)** input/control (with randomized min–max option)[span_16](start_span)[span_16](end_span).
+   - **Iteration Stats** two-column metric strip (`CYCLE TIME` e.g. `0.1 hrs` and `DAILY LIMIT` / total scheduled sends)[span_17](start_span)[span_17](end_span).
+   - **Rotation & Exclusion Summary Box (`NOTE`):** Clearly states how many connected Gmail accounts are rotating across how many eligible contacts, how many already-contacted recipients were excluded, and how delays/caps are calculated[span_18](start_span)[span_18](end_span).
+
+---
+
+ Campaign (mail /whatsapp" → LIVE CAMPAIGNS BEHAVIOR
+As soon as the user clicks **`Launch Live`**[span_19](start_span)[span_19](end_span):
+1. **Immediate Campaign Creation & Live Feed Appearance:**
+   - Creates a new campaign record with status `LIVE` (`Running`) and **immediately displays it at the top of `Live Campaigns` / `Live Schedules`** (and updates the live status pill in the top header bar).
+   - Optionally offers a toast/banner with a one-click **`View in Live Campaigns`** button (or opens the `Live Campaigns` tab immediately so the user sees it live right away).
+2. **Live Campaign Row / Card Details:**
+   - Displays Campaign Name, status badge (`Live · Rotating`), active rotated Gmail accounts (`12/15 Gmails`), progress bar (`Sent / Total Eligible`), excluded count badge (`Skipped Previously Contacted`), current delay/next send countdown, and action controls (`Pause`, `Resume`, `Inspect Logs`, `Stop`).
+3. **Automatic State & History Tracking:**
+   - When an email is sent, logs the recipient in the permanent Contact History exclusion ledger and updates the lead's state from **`New Leads`** to **`Follow Up`** (and moves to **`Replied`** / **`Interested`** when replies arrive).
+
+Campaign
+It hasGmail Rotation & Sequence Hub)
+- **Connected Gmail Controls:**
+  - Round-robin / least-used rotation across all active Gmail accounts, sticky-sender thread preservation (`threadId` + `In-Reply-To` headers so follow-ups land cleanly in the same email thread), and randomized inter-send delays.
+- **Email Sequence & Template Composer:**
+  - Create multi-step email sequences with subject line A/B spintax and dynamic Google Maps variables (`{{business_name}}`, `{{category}}`, `{{city}}`, `{{state}}`, `{{rating}}`, `{{reviews}}`, `{{review_highlight}}`, `{{website}}`).
+
+
+Same goes with whatsapp 
+User can create whatsapp camapign and email csmpaign here and 
+It has toggle button to switch to whatsapp or email
+
+
+
+### Page 8: `Automations` (Make.com-Style Visual Pipeline Builder + Manual & AI Autonomous Modes)
+Design the inside of the AI Pipeline / Automations workspace to look and function like a **Make.com visual scenario builder**:
+- **Top Mode & Control Bar:**
+  - Prominent **Segmented Mode Switcher**: **`Manual Mode`** vs. **`AI Autonomous Mode`**.
+  - Scenario title, `Run Once / Test Dry-Run` button, `Activate Pipeline` live toggle switch, and auto-layout / zoom controls (`+`, `-`, `Fit View`).
+- **Make.com-Style Interactive Node Canvas (Center Workspace):**
+  - Clean dotted-grid light canvas (`#F8F9FB`) displaying **connected circular/rounded Make.com-style modules** linked by smooth curved Bezier paths with animated flow dots when active, input/output connector ports, badge counters (`1,408 leads`, `98% valid`), and `+` buttons between or after modules to insert new steps:
+    1. **Module 1 — Trigger: Lead Source & Tag Filter** (e.g., *List: Austin & Orlando Scrapes · Tags: `No Website` + `Open`*).
+    2. **Module 2 — Guard: Contact Exclusion & Deduplication** (checks `OutreachLog` to strip previously contacted phones/emails).
+    3. **Module 3 — AI Brain / Personalizer** (in **AI Autonomous Mode**: inspects each lead's `Name`, `Category`, `Rating`, `Reviews`, `Highlight`, `No Website` status, decides optimal channel order, writes 1-of-1 bespoke copy, and sets autonomous follow-up logic; in **Manual Mode**: renders user's template + spintax).
+    4. **Module 4 — Router / Branch Split** (Make.com-style multi-branch router splitting paths: *Branch A: Has WhatsApp/Phone* vs. *Branch B: Email Only* vs. *Branch C: No Reply After 3 Days*).
+    5. **Module 5A — Action: WhatsApp Rotation Sender** (rotates across selected `whatsapp-web.js` sessions with `45s–180s` randomized delay).
+    6. **Module 5B — Action: Gmail Rotation Sender** (rotates across selected 10–15 Gmail accounts).
+    7. **Module 6 — Action: Wait Delay & Follow-Up Loop** (waits `X` days -> checks if lead replied -> sends Follow-Up #1 / #2 if no reply).
+    8. **Module 7 — CRM Sync: Update Lead State** (records `OutreachLog` and updates lead state across **New Leads → Follow Up → Replied → Interested**).
+- **Right-Hand Slide-Over Node Inspector Drawer:**
+  - Clicking any module on the Make.com canvas opens its configuration drawer (e.g., choosing tags, editing AI prompt/offer, toggling which WhatsApp numbers/Gmail accounts participate in rotation, setting delay sliders, or previewing 5 AI-generated sample messages for real leads from the CSV
+
+Keep in mind it should sync leads 
+And account proper and can send messages or mails 
+
+
+### Page 9: `Inbox` (Unified Multi-Channel Reply & Triage Center)
+- 3-column Apple/modern split-pane inbox aggregating replies from all rotated WhatsApp numbers and all 10–15+ Gmail accounts:
+  - **Left Column:** Thread list with filters (`All`, `Unread`, `WhatsApp`, `Gmail`, `Replied`, `Interested`), unread indicator dots, and subtle sender badge (`WA #2` or `alex04@gmail.com`).
+  - **Center Column:** Chronological message bubbles (WhatsApp green/blue bubbles + Gmail email cards), **3 One-Tap AI Suggested Replies**, and multi-channel reply composer.
+  - **Right Column:** Lead Profile & Google Maps Context Card (`Category`, `Rating`, `Reviews`, `Highlight`, `No Website` tag, Address) + one-click state buttons (**Follow Up**, **Replied**, **Interested**) and `"Promote to Client"`.
+User can toggle between whatsapp and mail inbox 
+There gonna be a toggle button 
+On whatsapp iy gonna show whatsapp  chats while on mail it gonma show mails
+Keep in mind it should be sync 
+
+### Page 10: `Settings` (Exclusion Ledger, Tag Rules & Anti-Ban Safeguards)
+- **Permanent Contact History & Exclusion Audit Log:** Searchable, exportable table of every phone number and email ever contacted across all campaigns (`Phone/Email`, `Business Name`, `Channel`, `Sender Account`, `Campaign`, `Status`, `Timestamp`) with `"Add to Do-Not-Contact"` controls.
+- **Auto-Tagging Rules Builder:** Configure automatic rules (e.g., `If Website is empty -> Add tag "No Website"`, `If Rating >= 4.8 -> Add tag "Top Rated 4.8+"`).
+- **Global Sending & Anti-Ban Limits:** Default daily caps per WhatsApp number and per Gmail account, quiet hours / business hours window, and sticky-sender enforcement.
+
+---
+
+## 5. PRODUCTION BACKEND & DATABASE SPECIFICATION
+
+### 5.1 Complete Prisma Schema (`prisma/schema.prisma`)
+Generate a complete, valid `schema.prisma` containing:
+- `Workspace`, `User`, `WorkspaceMember`
+- `SenderAccount` (`id`, `workspaceId`, `channel` enum `WHATSAPP | GMAIL`, `identifier`, `displayName`, `status` enum `CONNECTED | QR_REQUIRED | DISCONNECTED | RATE_LIMITED`, `encryptedCredentials`, `dailyLimit`, `sentToday`, `warmupEnabled`, `warmupDay`, `isActive`, `lastSentAt`)
+- `Lead` (`id`, `workspaceId`, `googlePlaceId`, `businessName`, `keywordSource`, `category`, `businessStatus`, `yearsInBusiness`, `rating`, `reviewCount`, `reviewHighlight`, `serviceHighlights`, `phoneE164`, `emailPrimary`, `emailSecondary`, `websiteClean`, `completeAddress`, `city`, `state`, `country`, `latitude`, `longitude`, `socialLinks` Json, `pipelineState` enum `NEW_LEAD | FOLLOW_UP | REPLIED | INTERESTED | WON | ARCHIVED`, `doNotContact` Boolean, `stickyWhatsappAccountId`, `stickyGmailAccountId`, `createdAt`, `updatedAt`) with indexes on `(workspaceId, googlePlaceId)`, `(workspaceId, phoneE164)`, `(workspaceId, emailPrimary)`, and `(workspaceId, pipelineState)`.
+- `Tag` (`id`, `workspaceId`, `name`, `color`, `isSystemTag` Boolean) & `LeadTag` (`leadId`, `tagId`).
+- `Pipeline` (`id`, `workspaceId`, `name`, `mode` enum `MANUAL | AI_AUTONOMOUS`, `status` enum `DRAFT | ACTIVE | PAUSED | COMPLETED`, `nodesJson` Json, `edgesJson` Json, `aiMissionPrompt`, `delayMinSec`, `delayMaxSec`, `excludeContacted` Boolean).
+- `PipelineSenderPool` (`pipelineId`, `senderAccountId`).
+- `OutreachLog` (`id`, `workspaceId`, `leadId`, `pipelineId`, `nodeId`, `senderAccountId`, `channel`, `recipientIdentifier`, `subject`, `messageBody`, `status` enum `QUEUED | SENT | DELIVERED | READ | REPLIED | FAILED | SKIPPED_EXCLUDED`, `externalMessageId`, `threadId`, `sentAt`) — **Strictly indexed on `(workspaceId, recipientIdentifier)` for fast duplicate-outreach prevention.**
+- `Conversation` & `Message`.
+
+### 5.2 Complete TypeScript Backend Services
+Generate clean, strongly typed TypeScript implementations for:
+1. `src/services/csvImporter.ts` — Streams/parses 52-column Google Maps CSVs (`bolts_gmap_data.csv`), normalizes phones to E.164, auto-applies `No Website` (when `Website` & `Clean Website URL` are empty) plus `Has Email`, `Has Phone`, `Top Rated (4.8+)`, and `Open`/`Closed` tags, deduplicates rows, and checks `OutreachLog` to exclude previously contacted phones/emails.
+2. `src/services/whatsappManager.ts` — Multi-session `whatsapp-web.js` manager with `LocalAuth` persistence, Socket.io QR code emission, typing state simulation, daily quota enforcement, sticky-sender lookup, and inbound message listener that transitions leads to `REPLIED` and cancels pending follow-up jobs.
+3. `src/services/gmailRotator.ts` — Multi-Gmail OAuth 2.0 manager (`googleapis`) rotating across 10–15+ Gmail accounts, tracking daily quotas, and preserving `threadId` across follow-up emails.
+4. `src/workers/pipelineWorker.ts` — BullMQ worker executing Make.com-style graph nodes, applying randomized human delays, performing an atomic pre-send `OutreachLog` exclusion check, rendering variables/spintax or calling the AI Personalizer, recording `OutreachLog`, and transitioning leads through **New Leads → Follow Up → Replied → Interested**.
+5. `src/services/aiAutonomousAgent.ts` — Gemini API integration using structured JSON outputs to plan outreach paths, generate 1-of-1 personalized messages referencing Google Maps review highlights and `No Website` opportunities, schedule follow-ups, and classify inbound reply intent (`INTERESTED`, `QUESTION`, `OBJECTION`, `NOT_INTERESTED`).
+
+Leads should be sync with other pages 
+Accounts should be working
+Inbox should be functional
+And side bar should be as seen in the image
+Other pages should follow the dashboard and image color schema
