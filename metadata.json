@@ -1,0 +1,6 @@
+{
+  "name": "PulseFlow AI",
+  "description": "Multi-channel WhatsApp and Gmail outreach, Google Maps lead intelligence, sales funnel analytics, and Make.com-style AI automation platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,316 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated workspace user profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 128 },
+        "photoURL": { "type": "string", "maxLength": 1024 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "LeadList": {
+      "title": "LeadList",
+      "description": "Uploaded Google Maps CSV lead list summary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "fileName": { "type": "string", "maxLength": 256 },
+        "totalRows": { "type": "number" },
+        "eligibleCount": { "type": "number" },
+        "noWebsiteCount": { "type": "number" },
+        "openCount": { "type": "number" },
+        "closedCount": { "type": "number" },
+        "hasEmailCount": { "type": "number" },
+        "hasPhoneCount": { "type": "number" },
+        "excludedDuplicates": { "type": "number" },
+        "excludedPreviouslyContacted": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "fileName", "totalRows", "eligibleCount", "createdAt", "updatedAt"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Google Maps or uploaded outreach lead with auto-tags and pipeline state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "listId": { "type": "string", "maxLength": 128 },
+        "googlePlaceId": { "type": "string", "maxLength": 256 },
+        "businessName": { "type": "string", "maxLength": 300 },
+        "keywordSource": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 200 },
+        "businessStatus": { "type": "string", "maxLength": 64 },
+        "yearsInBusiness": { "type": "string", "maxLength": 64 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "reviewHighlight": { "type": "string", "maxLength": 2000 },
+        "serviceHighlights": { "type": "string", "maxLength": 1000 },
+        "phoneE164": { "type": "string", "maxLength": 40 },
+        "emailPrimary": { "type": "string", "maxLength": 256 },
+        "emailSecondary": { "type": "string", "maxLength": 256 },
+        "websiteClean": { "type": "string", "maxLength": 512 },
+        "completeAddress": { "type": "string", "maxLength": 512 },
+        "city": { "type": "string", "maxLength": 128 },
+        "state": { "type": "string", "maxLength": 128 },
+        "country": { "type": "string", "maxLength": 128 },
+        "googleMapsUrl": { "type": "string", "maxLength": 1024 },
+        "pipelineState": { "type": "string", "enum": ["NEW_LEAD", "FOLLOW_UP", "REPLIED", "INTERESTED", "WON", "ARCHIVED"] },
+        "tags": { "type": "array" },
+        "doNotContact": { "type": "boolean" },
+        "previouslyContacted": { "type": "boolean" },
+        "stickyWhatsappAccountId": { "type": "string", "maxLength": 128 },
+        "stickyGmailAccountId": { "type": "string", "maxLength": 128 },
+        "dealValue": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "listId", "businessName", "pipelineState", "tags", "doNotContact", "previouslyContacted", "createdAt", "updatedAt"]
+    },
+    "LeadChunk": {
+      "title": "LeadChunk",
+      "description": "Bounded batch of up to 100 leads for quota-efficient storage and pagination",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "listId": { "type": "string", "maxLength": 128 },
+        "chunkIndex": { "type": "number" },
+        "count": { "type": "number" },
+        "leads": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "listId", "chunkIndex", "count", "leads", "createdAt", "updatedAt"]
+    },
+    "SenderAccount": {
+      "title": "SenderAccount",
+      "description": "Connected WhatsApp or Gmail account for outreach rotation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "GMAIL"] },
+        "identifier": { "type": "string", "maxLength": 256 },
+        "displayName": { "type": "string", "maxLength": 200 },
+        "photoUrl": { "type": "string", "maxLength": 1024 },
+        "status": { "type": "string", "enum": ["CONNECTED", "QR_REQUIRED", "DISCONNECTED", "RATE_LIMITED"] },
+        "dailyLimit": { "type": "number" },
+        "sentToday": { "type": "number" },
+        "warmupEnabled": { "type": "boolean" },
+        "warmupDay": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "sessionId": { "type": "string", "maxLength": 128 },
+        "lastSentAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "channel", "identifier", "displayName", "status", "dailyLimit", "sentToday", "isActive", "createdAt", "updatedAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Live or scheduled WhatsApp or Gmail outreach campaign",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "channel": { "type": "string", "enum": ["GMAIL", "WHATSAPP"] },
+        "status": { "type": "string", "enum": ["LIVE", "PAUSED", "COMPLETED", "STOPPED"] },
+        "targetListId": { "type": "string", "maxLength": 128 },
+        "targetTag": { "type": "string", "maxLength": 128 },
+        "selectedAccountIds": { "type": "array" },
+        "subjectTemplate": { "type": "string", "maxLength": 500 },
+        "bodyTemplate": { "type": "string", "maxLength": 8000 },
+        "followUpTemplate": { "type": "string", "maxLength": 8000 },
+        "emailsPerHour": { "type": "number" },
+        "delayMinSec": { "type": "number" },
+        "delayMaxSec": { "type": "number" },
+        "totalEligible": { "type": "number" },
+        "sentCount": { "type": "number" },
+        "excludedCount": { "type": "number" },
+        "replyCount": { "type": "number" },
+        "interestedCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "channel", "status", "selectedAccountIds", "bodyTemplate", "totalEligible", "sentCount", "excludedCount", "createdAt", "updatedAt"]
+    },
+    "Pipeline": {
+      "title": "Pipeline",
+      "description": "Make.com-style visual automation scenario supporting Manual and AI Autonomous modes",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "mode": { "type": "string", "enum": ["MANUAL", "AI_AUTONOMOUS"] },
+        "status": { "type": "string", "enum": ["DRAFT", "ACTIVE", "PAUSED", "COMPLETED"] },
+        "aiMissionPrompt": { "type": "string", "maxLength": 4000 },
+        "delayMinSec": { "type": "number" },
+        "delayMaxSec": { "type": "number" },
+        "excludeContacted": { "type": "boolean" },
+        "targetListId": { "type": "string", "maxLength": 128 },
+        "targetTag": { "type": "string", "maxLength": 128 },
+        "selectedAccountIds": { "type": "array" },
+        "nodes": { "type": "array" },
+        "edges": { "type": "array" },
+        "runsCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "mode", "status", "nodes", "edges", "createdAt", "updatedAt"]
+    },
+    "OutreachLog": {
+      "title": "OutreachLog",
+      "description": "Permanent contact history and duplicate-outreach exclusion ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "leadName": { "type": "string", "maxLength": 300 },
+        "campaignId": { "type": "string", "maxLength": 128 },
+        "pipelineId": { "type": "string", "maxLength": 128 },
+        "senderAccountId": { "type": "string", "maxLength": 128 },
+        "senderIdentifier": { "type": "string", "maxLength": 256 },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "GMAIL"] },
+        "recipientIdentifier": { "type": "string", "maxLength": 256 },
+        "subject": { "type": "string", "maxLength": 500 },
+        "messageBody": { "type": "string", "maxLength": 8000 },
+        "status": { "type": "string", "enum": ["QUEUED", "SENT", "DELIVERED", "READ", "REPLIED", "FAILED", "SKIPPED_EXCLUDED"] },
+        "externalMessageId": { "type": "string", "maxLength": 256 },
+        "threadId": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "leadId", "leadName", "senderAccountId", "senderIdentifier", "channel", "recipientIdentifier", "status", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "Unified multi-channel inbox thread for WhatsApp and Gmail",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "leadId": { "type": "string", "maxLength": 128 },
+        "leadName": { "type": "string", "maxLength": 300 },
+        "leadCategory": { "type": "string", "maxLength": 200 },
+        "leadRating": { "type": "number" },
+        "leadReviews": { "type": "number" },
+        "leadHighlight": { "type": "string", "maxLength": 2000 },
+        "leadCity": { "type": "string", "maxLength": 128 },
+        "leadState": { "type": "string", "maxLength": 128 },
+        "leadTags": { "type": "array" },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "GMAIL"] },
+        "senderAccountId": { "type": "string", "maxLength": 128 },
+        "senderIdentifier": { "type": "string", "maxLength": 256 },
+        "recipientIdentifier": { "type": "string", "maxLength": 256 },
+        "threadId": { "type": "string", "maxLength": 256 },
+        "lastMessagePreview": { "type": "string", "maxLength": 500 },
+        "unreadCount": { "type": "number" },
+        "pipelineState": { "type": "string", "enum": ["NEW_LEAD", "FOLLOW_UP", "REPLIED", "INTERESTED", "WON", "ARCHIVED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "leadId", "leadName", "channel", "senderAccountId", "recipientIdentifier", "unreadCount", "pipelineState", "createdAt", "updatedAt"]
+    },
+    "ConversationMessage": {
+      "title": "ConversationMessage",
+      "description": "Individual inbound or outbound message inside a conversation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "conversationId": { "type": "string", "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["OUTBOUND", "INBOUND"] },
+        "channel": { "type": "string", "enum": ["WHATSAPP", "GMAIL"] },
+        "senderIdentifier": { "type": "string", "maxLength": 256 },
+        "subject": { "type": "string", "maxLength": 500 },
+        "body": { "type": "string", "maxLength": 16000 },
+        "externalMessageId": { "type": "string", "maxLength": 256 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "conversationId", "direction", "channel", "senderIdentifier", "body", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Workspace anti-ban sending caps, rotation strategy, and auto-tagging rules",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "waDailyCap": { "type": "number" },
+        "gmailDailyCap": { "type": "number" },
+        "delayMinSec": { "type": "number" },
+        "delayMaxSec": { "type": "number" },
+        "stickySenderEnabled": { "type": "boolean" },
+        "quietHoursEnabled": { "type": "boolean" },
+        "quietStartHour": { "type": "number" },
+        "quietEndHour": { "type": "number" },
+        "rotationStrategy": { "type": "string", "enum": ["ROUND_ROBIN", "LEAST_USED", "WEIGHTED"] },
+        "customTags": { "type": "array" },
+        "autoTagRules": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "waDailyCap", "gmailDailyCap", "stickySenderEnabled", "rotationStrategy", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Authenticated user profile document"
+    },
+    "/leadLists/{listId}": {
+      "schema": { "$ref": "#/entities/LeadList" },
+      "description": "Uploaded CSV lead list metadata"
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Legacy or individual leads scoped by ownerId and listId"
+    },
+    "/leadChunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/LeadChunk" },
+      "description": "Quota-efficient batched lead chunks (up to 100 leads per doc)"
+    },
+    "/senderAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SenderAccount" },
+      "description": "Connected WhatsApp numbers and Gmail accounts"
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "WhatsApp and Gmail outreach campaigns"
+    },
+    "/pipelines/{pipelineId}": {
+      "schema": { "$ref": "#/entities/Pipeline" },
+      "description": "Make.com-style visual automation pipelines"
+    },
+    "/outreachLogs/{logId}": {
+      "schema": { "$ref": "#/entities/OutreachLog" },
+      "description": "Permanent contact history and exclusion ledger"
+    },
+    "/conversations/{convId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Unified WhatsApp and Gmail inbox threads"
+    },
+    "/conversations/{convId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ConversationMessage" },
+      "description": "Messages belonging to a conversation thread"
+    },
+    "/workspaceSettings/{userId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Workspace-wide outreach safeguards and tag rules"
+    }
+  }
+}

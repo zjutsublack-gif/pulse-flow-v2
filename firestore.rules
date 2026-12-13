@@ -1,0 +1,665 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isStringBounded(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isStringListBounded(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isMapListBounded(arr, maxItems) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // --- Connection Test Doc ---
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+    }
+
+    // --- 1. Users ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && isStringBounded(data.uid, 128)
+        && isStringBounded(data.email, 256)
+        && isStringBounded(data.displayName, 128)
+        && isStringBounded(data.photoURL, 1024)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // --- 2. Lead Lists ---
+    function isValidLeadList(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'fileName', 'totalRows', 'eligibleCount',
+          'noWebsiteCount', 'openCount', 'closedCount', 'hasEmailCount',
+          'hasPhoneCount', 'excludedDuplicates', 'excludedPreviouslyContacted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'fileName', 'totalRows', 'eligibleCount',
+          'noWebsiteCount', 'openCount', 'closedCount', 'hasEmailCount',
+          'hasPhoneCount', 'excludedDuplicates', 'excludedPreviouslyContacted',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isStringBounded(data.name, 200)
+        && isStringBounded(data.fileName, 256)
+        && data.totalRows is number && data.totalRows >= 0
+        && data.eligibleCount is number && data.eligibleCount >= 0
+        && data.noWebsiteCount is number && data.noWebsiteCount >= 0
+        && data.openCount is number && data.openCount >= 0
+        && data.closedCount is number && data.closedCount >= 0
+        && data.hasEmailCount is number && data.hasEmailCount >= 0
+        && data.hasPhoneCount is number && data.hasPhoneCount >= 0
+        && data.excludedDuplicates is number && data.excludedDuplicates >= 0
+        && data.excludedPreviouslyContacted is number && data.excludedPreviouslyContacted >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leadLists/{listId} {
+      allow get: if isValidId(listId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(listId)
+        && isValidLeadList(incoming())
+        && incoming().id == listId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(listId)
+        && isOwnerResource()
+        && isValidLeadList(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'eligibleCount', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(listId) && isOwnerResource();
+    }
+
+    // --- 3. Leads ---
+    function isValidPipelineState(state) {
+      return state in ['NEW_LEAD', 'FOLLOW_UP', 'REPLIED', 'INTERESTED', 'WON', 'ARCHIVED'];
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'listId', 'googlePlaceId', 'businessName',
+          'keywordSource', 'category', 'businessStatus', 'yearsInBusiness',
+          'rating', 'reviewCount', 'reviewHighlight', 'serviceHighlights',
+          'phoneE164', 'emailPrimary', 'emailSecondary', 'websiteClean',
+          'completeAddress', 'city', 'state', 'country', 'googleMapsUrl',
+          'pipelineState', 'tags', 'doNotContact', 'previouslyContacted',
+          'stickyWhatsappAccountId', 'stickyGmailAccountId', 'dealValue',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'listId', 'googlePlaceId', 'businessName',
+          'keywordSource', 'category', 'businessStatus', 'yearsInBusiness',
+          'rating', 'reviewCount', 'reviewHighlight', 'serviceHighlights',
+          'phoneE164', 'emailPrimary', 'emailSecondary', 'websiteClean',
+          'completeAddress', 'city', 'state', 'country', 'googleMapsUrl',
+          'pipelineState', 'tags', 'doNotContact', 'previouslyContacted',
+          'stickyWhatsappAccountId', 'stickyGmailAccountId', 'dealValue',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isValidId(data.listId)
+        && isStringBounded(data.googlePlaceId, 256)
+        && isStringBounded(data.businessName, 300)
+        && isStringBounded(data.keywordSource, 200)
+        && isStringBounded(data.category, 200)
+        && isStringBounded(data.businessStatus, 64)
+        && isStringBounded(data.yearsInBusiness, 64)
+        && data.rating is number && data.rating >= 0 && data.rating <= 5
+        && data.reviewCount is number && data.reviewCount >= 0
+        && isStringBounded(data.reviewHighlight, 2000)
+        && isStringBounded(data.serviceHighlights, 1000)
+        && isStringBounded(data.phoneE164, 40)
+        && isStringBounded(data.emailPrimary, 256)
+        && isStringBounded(data.emailSecondary, 256)
+        && isStringBounded(data.websiteClean, 512)
+        && isStringBounded(data.completeAddress, 512)
+        && isStringBounded(data.city, 128)
+        && isStringBounded(data.state, 128)
+        && isStringBounded(data.country, 128)
+        && isStringBounded(data.googleMapsUrl, 1024)
+        && isValidPipelineState(data.pipelineState)
+        && isStringListBounded(data.tags, 20)
+        && data.doNotContact is bool
+        && data.previouslyContacted is bool
+        && isStringBounded(data.stickyWhatsappAccountId, 128)
+        && isStringBounded(data.stickyGmailAccountId, 128)
+        && data.dealValue is number && data.dealValue >= 0
+        && isStringBounded(data.notes, 4000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(leadId)
+        && isValidLead(incoming())
+        && incoming().id == leadId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(leadId)
+        && isOwnerResource()
+        && isValidLead(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().listId == existing().listId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pipelineState', 'tags', 'doNotContact', 'previouslyContacted',
+          'stickyWhatsappAccountId', 'stickyGmailAccountId', 'dealValue',
+          'notes', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(leadId) && isOwnerResource();
+    }
+
+    // --- 3b. Lead Chunks (Quota-Efficient Batched Lead Pages) ---
+    function isValidLeadChunk(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'listId', 'chunkIndex', 'count', 'leads',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'listId', 'chunkIndex', 'count', 'leads',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isValidId(data.listId)
+        && data.chunkIndex is number && data.chunkIndex >= 0
+        && data.count is number && data.count >= 0 && data.count <= 100
+        && isMapListBounded(data.leads, 100)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /leadChunks/{chunkId} {
+      allow get: if isValidId(chunkId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(chunkId)
+        && isValidLeadChunk(incoming())
+        && incoming().id == chunkId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(chunkId)
+        && isOwnerResource()
+        && isValidLeadChunk(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().listId == existing().listId
+        && incoming().chunkIndex == existing().chunkIndex
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['leads', 'count', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(chunkId) && isOwnerResource();
+    }
+
+    // --- 4. Sender Accounts ---
+    function isValidSenderAccount(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'channel', 'identifier', 'displayName', 'photoUrl',
+          'status', 'dailyLimit', 'sentToday', 'warmupEnabled', 'warmupDay',
+          'isActive', 'sessionId', 'lastSentAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'channel', 'identifier', 'displayName', 'photoUrl',
+          'status', 'dailyLimit', 'sentToday', 'warmupEnabled', 'warmupDay',
+          'isActive', 'sessionId', 'lastSentAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && data.channel in ['WHATSAPP', 'GMAIL']
+        && isStringBounded(data.identifier, 256)
+        && isStringBounded(data.displayName, 200)
+        && isStringBounded(data.photoUrl, 1024)
+        && data.status in ['CONNECTED', 'QR_REQUIRED', 'DISCONNECTED', 'RATE_LIMITED']
+        && data.dailyLimit is number && data.dailyLimit >= 1 && data.dailyLimit <= 2000
+        && data.sentToday is number && data.sentToday >= 0
+        && data.warmupEnabled is bool
+        && data.warmupDay is number && data.warmupDay >= 0
+        && data.isActive is bool
+        && isStringBounded(data.sessionId, 128)
+        && isStringBounded(data.lastSentAt, 64)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /senderAccounts/{accountId} {
+      allow get: if isValidId(accountId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(accountId)
+        && isValidSenderAccount(incoming())
+        && incoming().id == accountId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(accountId)
+        && isOwnerResource()
+        && isValidSenderAccount(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().channel == existing().channel
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'identifier', 'displayName', 'photoUrl', 'status', 'dailyLimit',
+          'sentToday', 'warmupEnabled', 'warmupDay', 'isActive', 'sessionId',
+          'lastSentAt', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(accountId) && isOwnerResource();
+    }
+
+    // --- 5. Campaigns ---
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'channel', 'status', 'targetListId',
+          'targetTag', 'selectedAccountIds', 'subjectTemplate', 'bodyTemplate',
+          'followUpTemplate', 'emailsPerHour', 'delayMinSec', 'delayMaxSec',
+          'totalEligible', 'sentCount', 'excludedCount', 'replyCount',
+          'interestedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'channel', 'status', 'targetListId',
+          'targetTag', 'selectedAccountIds', 'subjectTemplate', 'bodyTemplate',
+          'followUpTemplate', 'emailsPerHour', 'delayMinSec', 'delayMaxSec',
+          'totalEligible', 'sentCount', 'excludedCount', 'replyCount',
+          'interestedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isStringBounded(data.name, 200)
+        && data.channel in ['GMAIL', 'WHATSAPP']
+        && data.status in ['LIVE', 'PAUSED', 'COMPLETED', 'STOPPED']
+        && isStringBounded(data.targetListId, 128)
+        && isStringBounded(data.targetTag, 128)
+        && isStringListBounded(data.selectedAccountIds, 50)
+        && isStringBounded(data.subjectTemplate, 500)
+        && isStringBounded(data.bodyTemplate, 8000)
+        && isStringBounded(data.followUpTemplate, 8000)
+        && data.emailsPerHour is number && data.emailsPerHour >= 1
+        && data.delayMinSec is number && data.delayMinSec >= 0
+        && data.delayMaxSec is number && data.delayMaxSec >= 0
+        && data.totalEligible is number && data.totalEligible >= 0
+        && data.sentCount is number && data.sentCount >= 0
+        && data.excludedCount is number && data.excludedCount >= 0
+        && data.replyCount is number && data.replyCount >= 0
+        && data.interestedCount is number && data.interestedCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().id == campaignId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(campaignId)
+        && isOwnerResource()
+        && existing().status != 'STOPPED'
+        && isValidCampaign(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().channel == existing().channel
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'sentCount', 'replyCount', 'interestedCount', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(campaignId) && isOwnerResource();
+    }
+
+    // --- 6. Pipelines ---
+    function isValidPipeline(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'mode', 'status', 'aiMissionPrompt',
+          'delayMinSec', 'delayMaxSec', 'excludeContacted', 'targetListId',
+          'targetTag', 'selectedAccountIds', 'nodes', 'edges', 'runsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'mode', 'status', 'aiMissionPrompt',
+          'delayMinSec', 'delayMaxSec', 'excludeContacted', 'targetListId',
+          'targetTag', 'selectedAccountIds', 'nodes', 'edges', 'runsCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isStringBounded(data.name, 200)
+        && data.mode in ['MANUAL', 'AI_AUTONOMOUS']
+        && data.status in ['DRAFT', 'ACTIVE', 'PAUSED', 'COMPLETED']
+        && isStringBounded(data.aiMissionPrompt, 4000)
+        && data.delayMinSec is number && data.delayMinSec >= 0
+        && data.delayMaxSec is number && data.delayMaxSec >= 0
+        && data.excludeContacted is bool
+        && isStringBounded(data.targetListId, 128)
+        && isStringBounded(data.targetTag, 128)
+        && isStringListBounded(data.selectedAccountIds, 50)
+        && isMapListBounded(data.nodes, 50)
+        && isMapListBounded(data.edges, 100)
+        && data.runsCount is number && data.runsCount >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /pipelines/{pipelineId} {
+      allow get: if isValidId(pipelineId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(pipelineId)
+        && isValidPipeline(incoming())
+        && incoming().id == pipelineId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(pipelineId)
+        && isOwnerResource()
+        && isValidPipeline(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'mode', 'status', 'aiMissionPrompt', 'delayMinSec',
+          'delayMaxSec', 'excludeContacted', 'targetListId', 'targetTag',
+          'selectedAccountIds', 'nodes', 'edges', 'runsCount', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(pipelineId) && isOwnerResource();
+    }
+
+    // --- 7. Outreach Logs (Permanent Exclusion Ledger) ---
+    function isValidOutreachLog(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'leadId', 'leadName', 'campaignId', 'pipelineId',
+          'senderAccountId', 'senderIdentifier', 'channel', 'recipientIdentifier',
+          'subject', 'messageBody', 'status', 'externalMessageId', 'threadId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'leadId', 'leadName', 'campaignId', 'pipelineId',
+          'senderAccountId', 'senderIdentifier', 'channel', 'recipientIdentifier',
+          'subject', 'messageBody', 'status', 'externalMessageId', 'threadId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isStringBounded(data.leadId, 128)
+        && isStringBounded(data.leadName, 300)
+        && isStringBounded(data.campaignId, 128)
+        && isStringBounded(data.pipelineId, 128)
+        && isStringBounded(data.senderAccountId, 128)
+        && isStringBounded(data.senderIdentifier, 256)
+        && data.channel in ['WHATSAPP', 'GMAIL']
+        && isStringBounded(data.recipientIdentifier, 256)
+        && isStringBounded(data.subject, 500)
+        && isStringBounded(data.messageBody, 8000)
+        && data.status in ['QUEUED', 'SENT', 'DELIVERED', 'READ', 'REPLIED', 'FAILED', 'SKIPPED_EXCLUDED']
+        && isStringBounded(data.externalMessageId, 256)
+        && isStringBounded(data.threadId, 256)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /outreachLogs/{logId} {
+      allow get: if isValidId(logId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(logId)
+        && isValidOutreachLog(incoming())
+        && incoming().id == logId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(logId)
+        && isOwnerResource()
+        && isValidOutreachLog(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().leadId == existing().leadId
+        && incoming().recipientIdentifier == existing().recipientIdentifier
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isEmailVerified() && isValidId(logId) && isOwnerResource();
+    }
+
+    // --- 8. Conversations & Messages ---
+    function isValidConversation(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'leadId', 'leadName', 'leadCategory', 'leadRating',
+          'leadReviews', 'leadHighlight', 'leadCity', 'leadState', 'leadTags',
+          'channel', 'senderAccountId', 'senderIdentifier', 'recipientIdentifier',
+          'threadId', 'lastMessagePreview', 'unreadCount', 'pipelineState',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'leadId', 'leadName', 'leadCategory', 'leadRating',
+          'leadReviews', 'leadHighlight', 'leadCity', 'leadState', 'leadTags',
+          'channel', 'senderAccountId', 'senderIdentifier', 'recipientIdentifier',
+          'threadId', 'lastMessagePreview', 'unreadCount', 'pipelineState',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && isValidId(data.id)
+        && isStringBounded(data.leadId, 128)
+        && isStringBounded(data.leadName, 300)
+        && isStringBounded(data.leadCategory, 200)
+        && data.leadRating is number && data.leadRating >= 0 && data.leadRating <= 5
+        && data.leadReviews is number && data.leadReviews >= 0
+        && isStringBounded(data.leadHighlight, 2000)
+        && isStringBounded(data.leadCity, 128)
+        && isStringBounded(data.leadState, 128)
+        && isStringListBounded(data.leadTags, 20)
+        && data.channel in ['WHATSAPP', 'GMAIL']
+        && isStringBounded(data.senderAccountId, 128)
+        && isStringBounded(data.senderIdentifier, 256)
+        && isStringBounded(data.recipientIdentifier, 256)
+        && isStringBounded(data.threadId, 256)
+        && isStringBounded(data.lastMessagePreview, 500)
+        && data.unreadCount is number && data.unreadCount >= 0
+        && isValidPipelineState(data.pipelineState)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversationMessage(data, convId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'conversationId', 'direction', 'channel',
+          'senderIdentifier', 'subject', 'body', 'externalMessageId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'conversationId', 'direction', 'channel',
+          'senderIdentifier', 'subject', 'body', 'externalMessageId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.conversationId == convId
+        && isValidId(data.id)
+        && data.direction in ['OUTBOUND', 'INBOUND']
+        && data.channel in ['WHATSAPP', 'GMAIL']
+        && isStringBounded(data.senderIdentifier, 256)
+        && isStringBounded(data.subject, 500)
+        && isStringBounded(data.body, 16000)
+        && isStringBounded(data.externalMessageId, 256)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /conversations/{convId} {
+      allow get: if isValidId(convId) && isOwnerResource();
+      allow list: if isOwnerResource();
+      allow create: if isEmailVerified()
+        && isValidId(convId)
+        && isValidConversation(incoming())
+        && incoming().id == convId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(convId)
+        && isOwnerResource()
+        && isValidConversation(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessagePreview', 'unreadCount', 'pipelineState', 'leadTags', 'threadId', 'updatedAt'
+        ]);
+      allow delete: if isEmailVerified() && isValidId(convId) && isOwnerResource();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(convId)
+          && isValidId(messageId)
+          && isOwnerResource()
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.ownerId == request.auth.uid;
+        allow list: if isValidId(convId) && isOwnerResource();
+        allow create: if isEmailVerified()
+          && isValidId(convId)
+          && isValidId(messageId)
+          && isValidConversationMessage(incoming(), convId)
+          && incoming().id == messageId
+          && exists(/databases/$(database)/documents/conversations/$(convId))
+          && get(/databases/$(database)/documents/conversations/$(convId)).data.ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if false;
+        allow delete: if isEmailVerified()
+          && isValidId(convId)
+          && isValidId(messageId)
+          && isOwnerResource();
+      }
+    }
+
+    // --- 9. Workspace Settings ---
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'waDailyCap', 'gmailDailyCap', 'delayMinSec',
+          'delayMaxSec', 'stickySenderEnabled', 'quietHoursEnabled',
+          'quietStartHour', 'quietEndHour', 'rotationStrategy',
+          'customTags', 'autoTagRules', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'waDailyCap', 'gmailDailyCap', 'delayMinSec',
+          'delayMaxSec', 'stickySenderEnabled', 'quietHoursEnabled',
+          'quietStartHour', 'quietEndHour', 'rotationStrategy',
+          'customTags', 'autoTagRules', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == request.auth.uid
+        && data.waDailyCap is number && data.waDailyCap >= 1 && data.waDailyCap <= 500
+        && data.gmailDailyCap is number && data.gmailDailyCap >= 1 && data.gmailDailyCap <= 2000
+        && data.delayMinSec is number && data.delayMinSec >= 1
+        && data.delayMaxSec is number && data.delayMaxSec >= data.delayMinSec
+        && data.stickySenderEnabled is bool
+        && data.quietHoursEnabled is bool
+        && data.quietStartHour is number && data.quietStartHour >= 0 && data.quietStartHour <= 23
+        && data.quietEndHour is number && data.quietEndHour >= 0 && data.quietEndHour <= 23
+        && data.rotationStrategy in ['ROUND_ROBIN', 'LEAST_USED', 'WEIGHTED']
+        && isMapListBounded(data.customTags, 30)
+        && isMapListBounded(data.autoTagRules, 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /workspaceSettings/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isEmailVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidWorkspaceSettings(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isEmailVerified()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isOwnerResource()
+        && isValidWorkspaceSettings(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'waDailyCap', 'gmailDailyCap', 'delayMinSec', 'delayMaxSec',
+          'stickySenderEnabled', 'quietHoursEnabled', 'quietStartHour',
+          'quietEndHour', 'rotationStrategy', 'customTags', 'autoTagRules',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
