@@ -14,8 +14,10 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const configWithDb = firebaseConfig as typeof firebaseConfig & { firestoreDatabaseId?: string };
-const firestoreDatabaseId =
-  configWithDb.firestoreDatabaseId || 'default';
+const customDatabaseId = configWithDb.firestoreDatabaseId?.trim();
+
+export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+export const db = customDatabaseId ? getFirestore(app, customDatabaseId) : getFirestore(app);
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(app, firestoreDatabaseId);
