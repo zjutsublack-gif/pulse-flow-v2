@@ -13,14 +13,10 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const configWithDb = firebaseConfig as typeof firebaseConfig & { firestoreDatabaseId?: string };
-const customDatabaseId = configWithDb.firestoreDatabaseId?.trim();
+const firestoreDatabaseId = '(default)';
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const db = customDatabaseId ? getFirestore(app, customDatabaseId) : getFirestore(app);
-
-export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-export const db = getFirestore(app, firestoreDatabaseId);
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 
 // Secondary isolated auth instance solely for adding extra Gmail sender accounts
